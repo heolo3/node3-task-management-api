@@ -5,7 +5,7 @@ const User = require("../models/user")
 const auth = async (req, res, next) => {
     try {
         const token = req.header("Authorization").replace("Bearer ", "") // Extract token from Authorization header
-        const decoded = jwt.verify(token, "thisismynewcourse") // Verify token using secret key
+        const decoded = jwt.verify(token, process.env.JWT_SECRET) // Verify token using secret key
         const user = await User.findOne({ _id: decoded._id, "tokens.token": token }) // Find user with matching ID and token
     
         if (!user) {
@@ -18,8 +18,6 @@ const auth = async (req, res, next) => {
     } catch(e) {
         res.status(401).send({ error: "Please authenticate." }) // Send 401 Unauthorized if authentication fails
     }
-
-    next()
 }
 
 module.exports = auth

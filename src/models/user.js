@@ -45,12 +45,16 @@ const userSchema = new mongoose.Schema({
             }
         }
     },
-    tokens: [{
+    tokens: [{ 
+        // Array of authentication tokens for the user
         token: {
             type: String,
             required: true
         }
-    }]
+    }],
+    avatar: {
+        type: Buffer // Store avatar image as binary data
+    }
 }, {
     timestamps: true // Automatically manage createdAt and updatedAt timestamps
 })
@@ -88,24 +92,26 @@ userSchema.pre('save', async function (next) {
     // Hash the password if it has been modified (or is new)
     if (user.isModified('password')) {
         user.password = await bcrypt.hash(user.password, 8)
-    }
+    } 
 
     // next() // Should need to call next here to pass to next middleware method, but causing issues with Postman requests?
 })
 
 // Model method to delete user tasks when user is removed
-/* NOTE: Method is not working properly, suspect issue with deprecated 'remove' method in Mongoose */
-userSchema.pre("remove", async function (next) {
+userSchema.pre('deleteOne', {document: true, query: false}, function (next) {
     const user = this
-    await Tasks.deleteMany({ owner: user._id }) // Delete all tasks associated with the user
-    next()
+
+    console.log("Inside pre-remove middleware")
+    Tasks.deleteMany({ owner: user._id }) // Delete all tasks associated with the user
+
+    // next()
 })
 
 // Instance method to generate auth token for a user
 userSchema.methods.generateAuthToken = async function () {
     const user = this
 
-    const token = jwt.sign({ _id: user._id.toString() }, "thisismynewcourse") // Generate JWT token with user ID and secret key
+    const token = jwt.sign({ _id: user._id.toString() }, process.env.JWT_SECRET) // Generate JWT token with user ID and secret key
     user.tokens = user.tokens.concat({ token }) // Add token to user's tokens array
     await user.save() // Save updated user with new token
 
@@ -120,7 +126,8 @@ userSchema.methods.toJSON = function () {
 
     delete userObject.password // Remove password field
     delete userObject.tokens // Remove tokens field
-
+    delete userObject.avatar // Remove avatar field
+    
     return userObject // Return the sanitized user object
 }
 
