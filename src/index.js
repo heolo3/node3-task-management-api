@@ -5,7 +5,6 @@ const Tasks = require("./models/task")
 const userRouter = require("./routers/user")
 const taskRouter = require("./routers/task")
 
-
 const app = express() // Create Express application instance
 const port = process.env.PORT // Use PORT from enviroment variable, or default to 3000
 
